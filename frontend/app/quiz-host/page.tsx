@@ -47,13 +47,23 @@ export default function QuizHostPanel() {
   const [activeTab, setActiveTab] = useState<'overview' | 'participants' | 'questions'>('questions')
   const [showAddQuestion, setShowAddQuestion] = useState(false)
   const [showAIGenerate, setShowAIGenerate] = useState(false)
-  const [codeCopied, setCodeCopied] = useState(false)
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'pending' | 'copied' | 'failed'>('idle')
 
-  const copyCode = () => {
-    if (!currentRoom) return
-    navigator.clipboard.writeText(currentRoom.room_code)
-    setCodeCopied(true)
-    setTimeout(() => setCodeCopied(false), 2000)
+  useEffect(() => {
+    if (copyStatus !== 'copied') return
+    const timeout = window.setTimeout(() => setCopyStatus('idle'), 2000)
+    return () => window.clearTimeout(timeout)
+  }, [copyStatus])
+
+  const copyCode = async () => {
+    if (!currentRoom || copyStatus === 'pending') return
+    setCopyStatus('pending')
+    try {
+      await navigator.clipboard.writeText(currentRoom.room_code)
+      setCopyStatus('copied')
+    } catch {
+      setCopyStatus('failed')
+    }
   }
 
   const [roomForm, setRoomForm] = useState({
@@ -290,8 +300,15 @@ export default function QuizHostPanel() {
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <span className="font-mono text-sm font-semibold text-foreground">{currentRoom.room_code}</span>
-              <button onClick={copyCode} className="text-muted-foreground hover:text-foreground transition-colors" title="Copy code">
-                {codeCopied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+              <button
+                type="button"
+                onClick={copyCode}
+                disabled={copyStatus === 'pending'}
+                className="text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+                aria-label="Copy room code"
+                title="Copy code"
+              >
+                {copyStatus === 'copied' ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
               </button>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -318,6 +335,9 @@ export default function QuizHostPanel() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 py-6">
+        <p role="status" className={copyStatus === 'failed' ? 'mb-4 text-sm text-destructive' : 'sr-only'}>
+          {copyStatus === 'copied' ? 'Room code copied.' : copyStatus === 'failed' ? 'Could not copy the room code. Select and copy the visible code manually.' : ''}
+        </p>
 
         {/* Tabs */}
         <div className="flex gap-1 border border-border rounded-lg p-1 w-fit mb-5 bg-muted/30">
