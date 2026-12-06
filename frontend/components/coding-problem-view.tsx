@@ -17,11 +17,15 @@ interface CodingProblemViewProps {
 }
 
 export function CodingProblemView({ problemId }: CodingProblemViewProps) {
-  const { user, isLoadingAuth, authMethod, token } = useAuth() // Check token for access
+  return <CodingProblemWorkspace key={problemId} problemId={problemId} />
+}
+
+function CodingProblemWorkspace({ problemId }: CodingProblemViewProps) {
+  const { user, isLoadingAuth, token } = useAuth()
   const router = useRouter()
   const [problem, setProblem] = useState<CodingProblem | null>(null)
-  const [code, setCode] = useState<string>("")
-  const [language, setLanguage] = useState<string>("python") // Default language
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [selectedLanguage, setSelectedLanguage] = useState<string | null>(null)
   const [executionResults, setExecutionResults] = useState<CodeExecutionResult | null>(null)
   const [isLoadingProblem, setIsLoadingProblem] = useState(true)
   const [isExecutingCode, setIsExecutingCode] = useState(false)
@@ -58,6 +62,7 @@ export function CodingProblemView({ problemId }: CodingProblemViewProps) {
       return
     }
 
+    let cancelled = false
     const fetchProblem = async () => {
       setIsLoadingProblem(true)
       setError(null)
@@ -67,23 +72,14 @@ export function CodingProblemView({ problemId }: CodingProblemViewProps) {
             Authorization: `Bearer ${token}`,
           },
         })
-        setProblem(response.data)
-        const initialCode = response.data.initial_code
-        if (initialCode) {
-          if (initialCode[language]) {
-            setCode(initialCode[language])
-          } else if (Object.keys(initialCode).length > 0) {
-            const firstLang = Object.keys(initialCode)[0]
-            setLanguage(firstLang)
-            setCode(initialCode[firstLang])
-          }
-        }
+        if (!cancelled) setProblem(response.data)
       } catch (err: any) {
+        if (cancelled) return
         console.error("Failed to fetch coding problem:", err)
         setError(err.response?.data?.message || "Failed to load coding problem.")
         toast.error(err.response?.data?.message || "Failed to load coding problem.")
       } finally {
-        setIsLoadingProblem(false)
+        if (!cancelled) setIsLoadingProblem(false)
       }
     }
 
@@ -91,7 +87,20 @@ export function CodingProblemView({ problemId }: CodingProblemViewProps) {
       // Only fetch if user is logged in
       fetchProblem()
     }
-  }, [user, isLoadingAuth, router, problemId, language, token])
+    return () => {
+      cancelled = true
+    }
+  }, [user, isLoadingAuth, router, problemId, token])
+
+  const starterCode = problem?.initial_code
+  const starterLanguages = Object.keys(starterCode ?? {})
+  const defaultLanguage = starterLanguages.includes("python") ? "python" : (starterLanguages[0] ?? "python")
+  const language = selectedLanguage ?? defaultLanguage
+  const code = drafts[language] ?? starterCode?.[language] ?? ""
+
+  const handleCodeChange = (nextCode: string) => {
+    setDrafts((previous) => ({ ...previous, [language]: nextCode }))
+  }
 
   const handleRunCode = async () => {
     if (!problem || !code || !token) {
@@ -197,9 +206,9 @@ export function CodingProblemView({ problemId }: CodingProblemViewProps) {
       <div className="space-y-6">
         <CodeEditor
           code={code}
-          onCodeChange={setCode}
+          onCodeChange={handleCodeChange}
           language={language}
-          onLanguageChange={setLanguage}
+          onLanguageChange={setSelectedLanguage}
           availableLanguages={availableLanguages}
         />
         <div className="flex gap-4 justify-end">
