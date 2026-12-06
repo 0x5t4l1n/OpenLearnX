@@ -67,7 +67,7 @@ export default function QuizHostPanel() {
   const [questionForm, setQuestionForm] = useState({
     question_text: '',
     options: ['', '', '', ''],
-    correct_answer: '',
+    correctOptionIndex: null as number | null,
     difficulty: 'medium' as 'easy' | 'medium' | 'hard',
     points: 10,
     explanation: '',
@@ -97,21 +97,24 @@ export default function QuizHostPanel() {
 
   const addQuestion = async () => {
     if (!currentRoom) return
-    if (!questionForm.question_text || questionForm.options.some(o => !o.trim()) || !questionForm.correct_answer) {
-      alert('Please fill all question fields')
+    const { correctOptionIndex, ...fields } = questionForm
+    const options = fields.options.map(option => option.trim())
+    const correctAnswer = correctOptionIndex === null ? undefined : options[correctOptionIndex]
+    if (!fields.question_text.trim() || options.some(option => !option) || !correctAnswer) {
+      alert('Fill in the question and all options, then select a correct answer')
       return
     }
     try {
       const response = await fetch(`${API_BASE}/api/quizzes/room/${currentRoom.room_code}/add-question`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(questionForm),
+        body: JSON.stringify({ ...fields, options, correct_answer: correctAnswer }),
       })
       const data = await response.json()
       if (data.success) {
         fetchRoomData()
         setShowAddQuestion(false)
-        setQuestionForm({ question_text: '', options: ['', '', '', ''], correct_answer: '', difficulty: 'medium', points: 10, explanation: '' })
+        setQuestionForm({ question_text: '', options: ['', '', '', ''], correctOptionIndex: null, difficulty: 'medium', points: 10, explanation: '' })
       } else {
         alert(`Error: ${data.error}`)
       }
@@ -404,13 +407,32 @@ export default function QuizHostPanel() {
                       <Label>Options</Label>
                       {questionForm.options.map((o, i) => (
                         <Input key={i} placeholder={`Option ${String.fromCharCode(65+i)}`} value={o}
-                          onChange={(e) => { const opts = [...questionForm.options]; opts[i] = e.target.value; setQuestionForm(p => ({...p, options: opts})) }} />
+                          onChange={(e) => {
+                            const value = e.target.value
+                            setQuestionForm(p => ({
+                              ...p,
+                              options: p.options.map((option, index) => index === i ? value : option),
+                              correctOptionIndex: p.correctOptionIndex === i && !value.trim() ? null : p.correctOptionIndex,
+                            }))
+                          }} />
                       ))}
                     </div>
                     <div className="grid grid-cols-3 gap-3">
                       <div className="space-y-1.5">
-                        <Label>Correct answer</Label>
-                        <Input placeholder="Correct answer" value={questionForm.correct_answer} onChange={(e) => setQuestionForm(p => ({...p, correct_answer: e.target.value}))} />
+                        <Label htmlFor="correct-option">Correct answer</Label>
+                        <select id="correct-option" value={questionForm.correctOptionIndex ?? ''}
+                          onChange={(e) => {
+                            const value = e.target.value
+                            setQuestionForm(p => ({ ...p, correctOptionIndex: value === '' ? null : Number(value) }))
+                          }}
+                          className="w-full p-2 rounded-md border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
+                          <option value="">Select an option</option>
+                          {questionForm.options.map((option, index) => (
+                            <option key={index} value={index} disabled={!option.trim()}>
+                              {String.fromCharCode(65 + index)}{option.trim() ? `: ${option.trim()}` : ''}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                       <div className="space-y-1.5">
                         <Label>Difficulty</Label>

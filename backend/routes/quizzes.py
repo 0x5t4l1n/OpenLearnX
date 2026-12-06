@@ -779,7 +779,9 @@ def add_question(room_code):
         return response
 
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify({"success": False, "error": "A JSON object is required"}), 400
         question_text = data.get('question_text')
         options = data.get('options')
         correct_answer = data.get('correct_answer')
@@ -787,10 +789,27 @@ def add_question(room_code):
         points = int(data.get('points', 10))
         explanation = data.get('explanation', '')
 
-        if not question_text or not options or not correct_answer:
+        if (
+            not isinstance(question_text, str) or not question_text.strip()
+            or not isinstance(options, list) or not options
+            or any(not isinstance(option, str) or not option.strip() for option in options)
+            or not isinstance(correct_answer, str) or not correct_answer.strip()
+        ):
             return jsonify({
                 "success": False,
                 "error": "Question text, options, and correct answer are required"
+            }), 400
+
+        options = [option.strip() for option in options]
+        answer = correct_answer.strip()
+        # Match the session grader's case-insensitive comparison, but store an offered value.
+        correct_answer = answer if answer in options else next(
+            (option for option in options if option.lower() == answer.lower()), None
+        )
+        if correct_answer is None:
+            return jsonify({
+                "success": False,
+                "error": "Correct answer must match one of the options"
             }), 400
 
         db = get_db()
