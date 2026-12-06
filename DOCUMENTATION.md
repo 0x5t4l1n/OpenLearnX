@@ -326,7 +326,7 @@ OpenLearnX/
 ├── deploy-single.sh             # Single-server deployment script
 ├── requirements.txt             # Python dependencies (root)
 ├── README.md                    # Project overview
-├── steps.md                     # Setup instructions
+├── docs/                        # Deployment and publishing guides
 ├── .gitignore                   # Git ignore rules
 ├── .dockerignore                # Docker ignore rules
 └── .gitmodules                  # Git submodules (OpenZeppelin)
