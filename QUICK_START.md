@@ -218,7 +218,7 @@ Now that you're set up:
 
 2. **Read Documentation**:
    - [DOCUMENTATION.md](./DOCUMENTATION.md) - Comprehensive guide
-   - [steps.md](./steps.md) - Detailed setup instructions
+   - [Deployment guide](./docs/DEPLOYMENT.md) - Local and production deployment
 
 3. **Customize**:
    - Add your own courses (`backend/seed_courses.py`)

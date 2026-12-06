@@ -237,7 +237,9 @@ OpenLearnX/
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | System architecture diagrams |
 | [QUICK_START.md](./QUICK_START.md) | Step-by-step setup guide |
 | [SECURITY.md](./SECURITY.md) | Security policies and practices |
-| [DEPLOYMENT_COMPLETE.md](./DEPLOYMENT_COMPLETE.md) | Deployment guide |
+| [Deployment](./docs/DEPLOYMENT.md) | Local and production deployment |
+| [npm publishing](./docs/NPM_PUBLISHING.md) | Package release instructions |
+| [Documentation index](./DOCS_INDEX.md) | Guide navigation |
 
 ## Contributing
 
