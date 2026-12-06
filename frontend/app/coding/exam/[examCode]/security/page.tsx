@@ -209,7 +209,7 @@ export default function SecurityCheckPage() {
 
     document.addEventListener('keydown', handleKeyDown)
 
-    // Detect if dev tools are open
+    // Window geometry is only a weak signal; browser chrome and zoom can trigger it.
     let devtools = { open: false, orientation: null }
     const threshold = 160
 
@@ -220,7 +220,7 @@ export default function SecurityCheckPage() {
       ) {
         if (!devtools.open) {
           devtools.open = true
-          setWarningMessage('⚠️ Developer tools detected. Please close them.')
+          console.debug('Exam security: unusual window geometry (unverified signal)')
         }
       } else {
         devtools.open = false
