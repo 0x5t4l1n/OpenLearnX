@@ -708,6 +708,10 @@ def create_user_admin():
         return jsonify({"error": str(e)}), 500
 
 
+USER_ROLES = {"student", "instructor", "admin"}
+USER_STATUSES = {"active", "suspended", "banned", "restricted"}
+
+
 @bp.route("/users/<user_id>", methods=["PUT"])
 @admin_required
 def update_user_admin(user_id):
@@ -720,6 +724,18 @@ def update_user_admin(user_id):
         data = _safe_json_payload()
         allowed = ["email", "username", "name", "wallet_address", "role", "status", "auth_method", "progress"]
         update_data = {k: data[k] for k in allowed if k in data}
+        for field, valid_values in (
+            ("role", USER_ROLES),
+            ("status", USER_STATUSES),
+            ("auth_method", {"email", "wallet"}),
+        ):
+            if field in update_data:
+                value = update_data[field]
+                if not isinstance(value, str) or value.strip().lower() not in valid_values:
+                    return jsonify({"error": f"Invalid {field}"}), 400
+                update_data[field] = value.strip().lower()
+        if "progress" in update_data and not isinstance(update_data["progress"], dict):
+            return jsonify({"error": "Invalid progress: expected an object"}), 400
         if "email" in update_data:
             update_data["email"] = str(update_data["email"]).strip().lower()
         if len(update_data) == 0:
@@ -767,7 +783,7 @@ def update_user_status_admin(user_id):
 
         data = _safe_json_payload()
         status = (data.get("status") or "").strip().lower()
-        allowed = {"active", "suspended", "banned", "restricted"}
+        allowed = USER_STATUSES
         if status not in allowed:
             return jsonify({"error": "Invalid status"}), 400
 
@@ -812,7 +828,7 @@ def update_user_role_admin(user_id):
 
         data = _safe_json_payload()
         role = (data.get("role") or "").strip().lower()
-        allowed = {"student", "instructor", "admin"}
+        allowed = USER_ROLES
         if role not in allowed:
             return jsonify({"error": "Invalid role"}), 400
 
