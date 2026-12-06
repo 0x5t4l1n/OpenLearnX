@@ -39,13 +39,38 @@ def create_exam():
     try:
         print(f"Received create-exam request")
         
-        data = request.json
-        print(f"Request data: {data}")
-        
-        if not data:
-            print("❌ No data provided")
-            return jsonify({"error": "No data provided"}), 400
-        
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or not data:
+            return jsonify({"error": "Expected a non-empty JSON object"}), 400
+
+        # Validate before generating an exam code or writing to MongoDB.
+        for field, default, minimum, maximum in (
+            ("duration_minutes", 30, 1, 480),
+            ("max_participants", 50, 1, 500),
+            ("total_points", 100, 1, 100000),
+        ):
+            value = data.get(field, default)
+            if type(value) is not int or not minimum <= value <= maximum:
+                return jsonify({"error": f"{field} must be an integer between {minimum} and {maximum}"}), 400
+
+        if "test_cases" in data:
+            cases = data["test_cases"]
+            if not isinstance(cases, list) or not 1 <= len(cases) <= 100:
+                return jsonify({"error": "test_cases must contain 1 to 100 objects"}), 400
+            for index, case in enumerate(cases):
+                if not isinstance(case, dict):
+                    return jsonify({"error": f"test_cases[{index}] must be an object"}), 400
+                for field in ("input", "expected_output"):
+                    value = case.get(field)
+                    if not isinstance(value, str) or len(value) > 10000:
+                        return jsonify({"error": f"test_cases[{index}].{field} must be a string of at most 10000 characters"}), 400
+                if "description" in case and (not isinstance(case["description"], str) or len(case["description"]) > 10000):
+                    return jsonify({"error": f"Invalid test_cases[{index}].description"}), 400
+                if "points" in case and (type(case["points"]) is not int or not 0 <= case["points"] <= 100000):
+                    return jsonify({"error": f"Invalid test_cases[{index}].points"}), 400
+                if "is_public" in case and type(case["is_public"]) is not bool:
+                    return jsonify({"error": f"Invalid test_cases[{index}].is_public"}), 400
+
         # Check for basic required fields
         if not data.get('title'):
             print("❌ Missing title")
